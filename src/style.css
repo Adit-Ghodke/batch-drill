@@ -1,0 +1,61 @@
+* { box-sizing: border-box; }
+:root { color: #24382e; background: #f4f3eb; font-family: "Segoe UI", Arial, sans-serif; font-synthesis: none; }
+body { margin: 0; }
+header { border-bottom: 1px solid #c8cfc1; background: #fbfbf4; }
+.bar, main { width: min(100% - 48px, 980px); margin-inline: auto; }
+.bar { min-height: 74px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 23px; letter-spacing: -.06em; }
+.brand i { background: #214c3e; color: white; border-radius: 5px; padding: 0 8px 4px; font: 30px Georgia, serif; }
+.mode { color: #46584c; font-size: 14px; }
+main { padding-block: clamp(32px, 6vw, 72px) 24px; }
+h1, h2, caption { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1.04; letter-spacing: -.055em; margin: 13px 0; }
+h2 { font-size: 30px; letter-spacing: -.03em; }
+.eyebrow, .tab { font: 600 12px/1.4 Consolas, monospace; text-transform: uppercase; letter-spacing: .12em; color: #476451; }
+.intro { max-width: 560px; font-size: 18px; color: #48594d; line-height: 1.6; }
+code, .trail strong, small { font-family: Consolas, monospace; }
+code { font-size: .9em; }
+.paper { background: #fdfdf7; border: 1px solid #cbd1c3; border-radius: 8px; }
+.cover, .trail { padding: clamp(24px, 5vw, 58px); border-top: 4px solid #315744; }
+.folder { position: relative; margin: 44px 0 24px; padding: 22px 24px; background: #ecebdc; border: 1px solid #cfcebb; border-radius: 0 5px 5px; }
+.tab { position: absolute; bottom: 100%; left: -1px; background: #ecebdc; border: 1px solid #cfcebb; border-bottom: 0; padding: 4px 14px; border-radius: 4px 8px 0 0; }
+.folder h2 { margin: 0; }
+.folder h2 code { font: 15px Consolas, monospace; white-space: nowrap; }
+.folder p { color: #475347; }
+.files { display: flex; gap: 8px 20px; flex-wrap: wrap; border-top: 1px solid #c8c9b7; padding-top: 14px; }
+button { background: transparent; color: #214f3c; font-family: inherit; font-size: 15px; font-weight: 600; padding: 10px 14px; border: 1px solid #aab9a8; border-radius: 4px; cursor: pointer; }
+button:hover { background: #e6eddf; }
+button:focus-visible, h1:focus-visible { outline: 3px solid #8b5a00; outline-offset: 4px; }
+button.primary { background: #254c3b; color: white; padding: 14px 23px; }
+.primary span { margin-left: 12px; }
+.summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 32px 0 24px; }
+.metric { padding: 22px 24px; border-radius: 6px; border: 1px solid #c7d3bb; background: #e3ebd9; }
+.metric.checking { background: #f5ead1; border-color: #d9c9a8; color: #634d24; }
+.metric h2 { font: 600 16px "Segoe UI", sans-serif; letter-spacing: 0; margin: 0; }
+.metric p { margin: 8px 0; }
+.metric b { font: 48px Georgia, serif; }
+small { font-size: 13px; }
+.ledger { padding: 24px; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+caption { text-align: left; font-size: 28px; margin-bottom: 18px; }
+thead th { color: #53634f; font-size: 13px; font-weight: 500; }
+th, td { border-bottom: 1px solid #d5d9cb; padding: 13px 5px; }
+tbody tr:last-child > * { border-bottom: 0; }
+.back { margin-bottom: 22px; }
+.tag { padding: 5px 9px; border-radius: 4px; font: 600 13px "Segoe UI", sans-serif; background: #e3ebd9; vertical-align: middle; }
+.amber, .gap { background: #f8efd9; color: #634a20; }
+ol { padding-left: 26px; }
+li { border-top: 1px solid #d5d9cb; padding: 16px 12px; overflow-wrap: anywhere; }
+li p { margin: 8px 0; }
+footer { color: #596456; font-size: 13px; line-height: 1.6; margin-top: 24px; }
+@media (max-width: 620px) {
+  .bar, main { width: calc(100% - 28px); }
+  .summary { gap: 8px; }
+  .metric { padding: 14px 10px; }
+  .ledger { padding: 18px; }
+  table, tbody, tr, tbody th, td { display: block; }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  td, th { border: 0; padding: 5px 0; }
+  td[data-label]::before { content: attr(data-label); padding-right: 12px; color: #53634f; }
+  tbody tr { padding: 12px 0; border-top: 1px solid #d5d9cb; }
+}

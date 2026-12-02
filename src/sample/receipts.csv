@@ -1,0 +1,4 @@
+receipt_id,supplier,ingredient,lot,received_on,slip_id
+R1,A,PB,PB-17,2026-01-05,REC-01
+R2,A,PB,PB-18,2026-01-06,REC-02
+R3,B,PB,PB-17,2026-01-05,REC-03

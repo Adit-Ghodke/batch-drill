@@ -11,7 +11,7 @@ const records = {
   dispatches: [{ dispatch_id: 'D1', batch: 'C-21', shop_id: 'S1', shop_name: 'Thane', sent_on: '2026-01-08', boxes: 24, slip_id: 'SHIP-01' }],
 } as const;
 
-export const selection = { supplier: 'A', ingredient: 'PB', lot: 'PB-17' };
+const selection = { supplier: 'A', ingredient: 'PB', lot: 'PB-17' };
 
 test('24 boxes to Thane through F-04 cite the dispatch, both production inputs and the receipt', () => {
   const { shipments } = trace(records, selection);

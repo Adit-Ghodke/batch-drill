@@ -1,0 +1,5 @@
+dispatch_id,batch,shop_id,shop_name,sent_on,boxes,slip_id
+D1,C-21,S1,Thane,2026-01-08,24,SHIP-01
+D2,B-08,S2,Dadar,2026-01-08,12,SHIP-02
+D3,B-09,S3,Vashi,2026-01-08,8,SHIP-03
+D4,C-22,S4,Fort,2026-01-08,5,SHIP-04

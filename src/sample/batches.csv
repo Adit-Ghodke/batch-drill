@@ -1,0 +1,6 @@
+input_id,output_batch,product,kind,supplier,ingredient,lot,parent_batch,slip_id
+I1,F-04,Filling,raw,A,PB,PB-17,,RUN-01
+I2,C-21,Cookies,batch,,,,F-04,RUN-02
+I3,B-08,Brownies,batch,,,,F-04,RUN-03
+I4,B-09,Brownies,raw,A,PB,,,RUN-04
+I5,C-22,Cookies,raw,B,PB,PB-17,,RUN-05
