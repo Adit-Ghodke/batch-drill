@@ -8,8 +8,8 @@ Solo project, updated 2 December 2026. Start with the [fixture and independent a
 |---|---|---|
 | Understand | Research and synthetic desk calculation complete. Operator validation pending. | [Problem and source documents](PRD.md), [sample ledger](MVP.md) |
 | Plan | Planning specifications written | [Contracts](TRD.md), [wireframes](UI_UX_PLAN.md), [schedule and rubric](BUILD_PLAN.md), [repository conventions](../AGENTS.md) |
-| Build | First 90-minute slice implemented locally. File upload, working-copy corrections and export are pending. | [Bundled sample](../src/sample), [trace](../src/domain/trace.ts), [operator UI](../src/main.tsx) |
-| Test | First-slice domain and browser checks passed. Correction, export and CI checks are pending. | [First red test](../tests/thane.test.ts), [CSV scenarios](../tests/sample.test.ts), [browser checks](../tests/browser/drill.spec.ts) |
+| Build | Sample trace and Vashi working-copy correction implemented locally. File upload and export are pending. | [Bundled sample](../src/sample), [correction](../src/domain/correctLot.ts), [operator UI](../src/main.tsx) |
+| Test | Sample and correction checks passed in Node and Edge. Export and CI checks are pending. | [First red test](../tests/thane.test.ts), [CSV scenarios](../tests/sample.test.ts), [browser checks](../tests/browser/drill.spec.ts) |
 | Review | Pending | Review against a specific diff, Adit's disposition, fix and test, or reason for declining |
 | Document | Pending | Clean-install instructions, accessible demo, operator desk-test record or explicit pending status |
 | Ship | Pending | Tagged runnable release or deployed URL, versioned setup and signed-out verification |
@@ -27,6 +27,17 @@ The model family identified to this chat is GPT-6 (Codex). Exact model variant, 
 | 2026-11-28 | Understand revisited · reconcile fixture before traversal design | Same | Spreadsheets skill, bundled Node and in-memory artifact-tool worksheet | Check the hand-classified dispatch quantities independently | SUMIF across D1–D4 gave linked 36, 44, 36, 8, 8, 5 and checking 8, 0, 0, 0, 36, 0. | Keep the shipment ledger as the test oracle. Spreadsheet arithmetic sufficed. | [Ledger and scenario order](MVP.md) |
 | 2026-11-28 | Plan · define contracts, views and release work | Same | Local Markdown editing and skill-creator guidance | Tie the correction to an exact cell and executable checks | Documented import, trace, repair, reset, export and failure cases. GitHub became installed and its read-only authenticated profile call succeeded. | Reserve repository publication, PR review, browser tests and recurring work for their stages. | [Technical design](TRD.md), [operator workspace](UI_UX_PLAN.md), [build plan](BUILD_PLAN.md) |
 | 2026-12-02 | Build → Test → Build → Test · “Start with a failing test that traces 24 boxes to Thane through F-04” and extend to Vashi | GPT-6 (Codex), variant and effort not exposed | Node test runner, TypeScript, Papa Parse, React/Vite, Playwright with installed Edge | Verify hand-worked dispatches through the domain API, then exercise the shipped UI | Seven domain tests and two browser tests passed. Typecheck and production build passed. | Codex used Node's built-in runner on Node 24.12.0 and exposed only the sample workflow for this slice. Adit's review pending. | [Thane test](../tests/thane.test.ts), [CSV scenarios](../tests/sample.test.ts), [browser checks](../tests/browser/drill.spec.ts) |
+| 2026-12-02 | Test → Build → Test · “Open Vashi’s mixing sheet, enter PB-17 in a working copy and rerun the drill” | GPT-6 (Codex), variant and effort not exposed | Playwright with Edge, TypeScript, Node test runner, Vite | Verify the operator can resolve D3 using independent production evidence and still inspect the original | The browser test failed on the missing sheet action, then passed against the built app. Ten domain and three browser tests passed. | Codex kept application and rerun separate and retained the original import in memory. Adit’s review pending. | [Mixing sheet](../src/sample/mixingSheet.ts), [operator test](../tests/browser/drill.spec.ts), [domain tests](../tests/sample.test.ts) |
+
+### 2 December · Vashi correction results
+
+| Check | Observed result |
+|---|---|
+| New browser regression against the previous build, filtered with `--grep MIX-17` | Exit 1. The test opened Vashi and failed because **Open mixing sheet** was absent. |
+| `npm test` | Exit 0, 10 passed. The corrected trace returned D1 (24), D2 (12) and D3 (8) linked. D3 cited I4, RUN-04, MIX-17 and R1. The imported records still matched their pre-edit snapshot, and tracing them again produced 36 linked and 8 to check. A separate PB-18 test sheet linked D3 only to PB-18. |
+| `npm run test:e2e` in headless Edge | Exit 0. Typecheck and production build succeeded, then all 3 browser tests passed. With network requests blocked after page load, the correction test rejected PB-18 against MIX-17, accepted PB-17, and showed the old counts until **Rerun drill**. The rerun showed 44 linked and 0 to check. Vashi’s trail displayed the original blank, working lot and source. Reloading the sample restored its 8 boxes to check. |
+
+To reproduce manually, load the sample, open Vashi’s trail, choose **Open mixing sheet**, enter `PB-17`, apply the correction and rerun. Open Vashi again to inspect both values on `batches.csv · I4 · lot`.
 
 ### 2 December · first slice results
 

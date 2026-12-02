@@ -1,5 +1,43 @@
 import { expect, test } from '@playwright/test';
 
+test('MIX-17 moves Vashi’s eight boxes only after an evidenced correction and rerun', async ({ page }) => {
+  await page.goto('/');
+  await page.route('**/*', route => route.abort());
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await page.getByRole('button', { name: 'View Vashi trail' }).click();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Open mixing sheet' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Mixing sheet MIX-17' })).toBeVisible();
+  const lot = page.getByLabel('Lot in working copy');
+  await expect(lot).toBeFocused();
+  await lot.fill('PB-18');
+  await lot.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('MIX-17');
+  await lot.fill('PB-17');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Apply correction' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const rerun = page.getByRole('button', { name: 'Rerun drill' });
+  await expect(rerun).toBeFocused();
+  await expect(page.locator('.metric.linked')).toContainText('36 boxes');
+  await expect(page.locator('.metric.checking')).toContainText('8 boxes');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.metric.linked')).toContainText('44 boxes');
+  await expect(page.locator('.metric.checking')).toContainText('0 boxes');
+  await expect(page.getByRole('rowheader')).toHaveText(['Dadar', 'Thane', 'Vashi']);
+  await expect(page.getByRole('row', { name: /Vashi/ }).getByRole('cell').first()).toHaveText('8 boxes');
+  await page.getByRole('button', { name: 'View Vashi trail' }).click();
+  await expect(page.getByText('Original lot: (blank)', { exact: true })).toBeVisible();
+  await expect(page.getByText('Working lot: PB-17', { exact: true })).toBeVisible();
+  await expect(page.getByText('Supporting sheet: MIX-17', { exact: true })).toBeVisible();
+  await expect(page.getByText('receipts.csv · R1 · lot')).toBeVisible();
+  await page.unrouteAll();
+  await page.reload();
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await expect(page.locator('.metric.checking')).toContainText('8 boxes');
+});
+
 test('load the sample and inspect the linked and uncertain shipments by keyboard', async ({ page }) => {
   await page.goto('/');
   await page.route('**/*', route => route.abort());

@@ -47,6 +47,16 @@ tbody tr:last-child > * { border-bottom: 0; }
 ol { padding-left: 26px; }
 li { border-top: 1px solid #d5d9cb; padding: 16px 12px; overflow-wrap: anywhere; }
 li p { margin: 8px 0; }
+.sheet-entry { margin-top: 16px; }
+.mixing-sheet, .audit { margin-top: 16px; padding: 16px; border-left: 3px solid #879a78; background: #fdfdf7; color: #24382e; }
+.mixing-sheet h3 { font: 500 24px Georgia, serif; margin: 0 0 12px; }
+.mixing-sheet label { display: grid; gap: 6px; margin: 18px 0 12px; font-weight: 600; }
+.mixing-sheet input { width: min(100%, 18rem); box-sizing: border-box; border: 1px solid #879a78; border-radius: 4px; padding: 10px; font: inherit; }
+.mixing-sheet input:focus-visible { outline: 3px solid #8b5a00; outline-offset: 2px; }
+.mixing-sheet [role="alert"] { color: #842e23; }
+.revision { padding: 20px 24px; margin-top: 24px; }
+.revision h2 { margin: 0; }
+button:disabled { opacity: .55; cursor: default; }
 footer { color: #596456; font-size: 13px; line-height: 1.6; margin-top: 24px; }
 @media (max-width: 620px) {
   .bar, main { width: calc(100% - 28px); }

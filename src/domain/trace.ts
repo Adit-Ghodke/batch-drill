@@ -40,7 +40,7 @@ export function trace(records: Records, selected: Lot) {
       const blank = input.lot === '';
       evidence.proven ||= !blank;
       evidence.witnesses.push({ row: { file: 'batches.csv', id: input.input_id, column: 'lot', slip: input.slip_id,
-        blank, detail: blank
+        blank, correction: input.correction, detail: blank
           ? `Lot cell is blank for ${batch}. Check ${input.slip_id} for the ${input.ingredient} lot used from supplier ${input.supplier}.`
           : `${batch} used ${input.ingredient} lot ${input.lot} from supplier ${input.supplier}.` }, parents: blank ? [] : receipts });
     }

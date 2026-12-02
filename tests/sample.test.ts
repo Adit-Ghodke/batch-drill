@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { importCsv } from '../src/domain/importCsv.ts';
 import { trace } from '../src/domain/trace.ts';
 import { groupByShop } from '../src/domain/shops.ts';
+import { correctLot } from '../src/domain/correctLot.ts';
+import { mixingSheet } from '../src/sample/mixingSheet.ts';
 
 const file = (name: string) => readFileSync(new URL('../src/sample/' + name, import.meta.url), 'utf8');
 const files = { 'receipts.csv': file('receipts.csv'), 'batches.csv': file('batches.csv'), 'dispatches.csv': file('dispatches.csv') };
@@ -11,6 +13,44 @@ const selected = { supplier: 'A', ingredient: 'PB', lot: 'PB-17' };
 const run = (changes = {}, lot = selected) => trace(importCsv({ ...files, ...changes }), lot);
 const batches = files['batches.csv'].trimEnd();
 const dispatches = files['dispatches.csv'].trimEnd();
+
+test('MIX-17 corrects only the working input and moves D3 to linked with its evidence', () => {
+  const original = importCsv(files);
+  const snapshot = structuredClone(original);
+  const { working, correction } = correctLot(original, 'I4', mixingSheet, 'PB-17');
+  const { shipments } = trace(working, selected);
+  assert.deepEqual(groupByShop(shipments).totals, { linked: 44, checking: 0 });
+  assert.deepEqual(shipments.map(s => [s.dispatch_id, s.boxes, s.status]), [
+    ['D1', 24, 'Linked by records'], ['D2', 12, 'Linked by records'], ['D3', 8, 'Linked by records'],
+  ]);
+  const trail = shipments[2].trail();
+  assert.deepEqual(trail.map(r => r.id), ['D3', 'I4', 'R1']);
+  assert.deepEqual([trail[1].column, trail[1].slip, trail[1].correction], ['lot', 'RUN-04', correction]);
+  assert.deepEqual([correction.originalLot, correction.newLot, correction.sheet.reference], ['', 'PB-17', 'MIX-17']);
+  assert.deepEqual(original, snapshot);
+  assert.deepEqual(groupByShop(trace(original, selected).shipments).totals, { linked: 36, checking: 8 });
+});
+
+test('a receipt alone, a mistyped lot or a sheet for another input cannot resolve the blank', () => {
+  const original = importCsv(files);
+  for (const value of ['', 'PB-18']) {
+    assert.throws(() => correctLot(original, 'I4', mixingSheet, value), /MIX-17/);
+  }
+  for (const overrides of [{ supplier: 'B' }, { ingredient: 'FLOUR' }, { output_batch: 'B-08' }, { input_id: 'I1' }]) {
+    assert.throws(() => correctLot(original, 'I4', { ...mixingSheet, ...overrides }, 'PB-17'), /production entry/);
+  }
+  assert.throws(() => correctLot({ ...original, receipts: original.receipts.filter(r => r.receipt_id !== 'R1') },
+    'I4', mixingSheet, 'PB-17'), /matching receipt/);
+  assert.equal(original.inputs.find(i => i.input_id === 'I4')?.lot, '');
+});
+
+test('a separate PB-18 mixing sheet links Vashi only to PB-18', () => {
+  const alternate = { ...mixingSheet, reference: 'MIX-18', lot: 'PB-18' };
+  const { working } = correctLot(importCsv(files), 'I4', alternate, 'PB-18');
+  assert.deepEqual(groupByShop(trace(working, selected).shipments).totals, { linked: 36, checking: 0 });
+  const alternateShipments = trace(working, { ...selected, lot: 'PB-18' }).shipments;
+  assert.deepEqual(alternateShipments.map(s => [s.dispatch_id, s.boxes, s.status]), [['D3', 8, 'Linked by records']]);
+});
 
 test('baseline ships 36 linked boxes and leaves 8 to check at the I4 lot cell', () => {
   const { shipments } = run();
