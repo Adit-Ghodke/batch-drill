@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { importCsv } from './domain/importCsv';
 import { trace } from './domain/trace';
 import { groupByShop, type Shop } from './domain/shops';
-import type { Records } from './domain/records';
+import type { Records, Lot } from './domain/records';
+import { ImportForm, type FileNames } from './ImportForm';
 import { correctLot } from './domain/correctLot';
 import { mixingSheet } from './sample/mixingSheet';
 import { MixingSheetEntry } from './MixingSheetEntry';
@@ -12,18 +13,18 @@ import batches from './sample/batches.csv?raw';
 import dispatches from './sample/dispatches.csv?raw';
 import './style.css';
 
-const query = { supplier: 'A', ingredient: 'PB', lot: 'PB-17' };
+const sampleQuery = { supplier: 'A', ingredient: 'PB', lot: 'PB-17' };
 
-function runDrill(records: Records) {
+function runDrill(records: Records, query: Lot = sampleQuery) {
   return groupByShop(trace(records, query).shipments);
 }
 
 type Ledger = ReturnType<typeof runDrill>;
 type Drill = {
-  original: Records; result: Ledger; repair?: ReturnType<typeof correctLot>; previous?: Ledger;
+  original: Records; result: Ledger; query?: Lot; names?: FileNames; repair?: ReturnType<typeof correctLot>; previous?: Ledger;
 };
 
-function Trail({ shop, back, apply }: { shop: Shop; back: () => void; apply: (inputId: string, lot: string) => void }) {
+function Trail({ shop, back, apply, names }: { shop: Shop; back: () => void; names?: FileNames; apply: (inputId: string, lot: string) => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus(); }, [shop.id]);
   return <section className="paper trail">
@@ -33,9 +34,9 @@ function Trail({ shop, back, apply }: { shop: Shop; back: () => void; apply: (in
     {shop.shipments.map(s => <section key={s.dispatch_id}>
       <h2>{s.boxes} boxes <span className={s.status === 'Needs checking' ? 'tag amber' : 'tag'}>{s.status}</span></h2>
       <ol>{s.trail().map(row => <li key={row.file + row.id} className={row.blank ? 'gap' : ''}>
-        <strong>{row.file} · {row.id} · {row.column}</strong>
+        <strong>{names?.[row.file] ?? row.file} · {row.id} · {row.column}</strong>
         <p>{row.detail}</p><small>Source slip · {row.slip}</small>
-        {row.blank && row.file === 'batches.csv' && row.id === mixingSheet.input_id &&
+        {!names && row.blank && row.file === 'batches.csv' && row.id === mixingSheet.input_id &&
           <MixingSheetEntry sheet={mixingSheet} apply={entry => apply(row.id, entry)} />}
         {row.correction && <div className="audit">
           <p>Original lot: {row.correction.originalLot || '(blank)'}</p>
@@ -50,12 +51,15 @@ function Trail({ shop, back, apply }: { shop: Shop; back: () => void; apply: (in
 function App() {
   const [drill, setDrill] = useState<Drill>();
   const result = drill?.result;
+  const query = drill?.query ?? sampleQuery;
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [shop, setShop] = useState<Shop>();
   const heading = useRef<HTMLHeadingElement>(null);
   const lastTrigger = useRef('');
   useEffect(() => {
     if (shop || !result) return;
+    if (document.activeElement instanceof HTMLSelectElement) return;
     const target = document.getElementById(lastTrigger.current) ?? heading.current;
     target?.focus();
   }, [result, shop]);
@@ -82,7 +86,13 @@ function App() {
   const stale = Boolean(correction && !drill?.previous);
   return <>
     <header><div className="bar"><span className="brand"><i aria-hidden="true">≋</i>BatchDrill</span><span className="mode">Recall rehearsal</span></div></header>
-    <main>{!result ? <section className="paper cover">
+    <main>{importing ? <section className="paper cover"><h1>Import records</h1>
+      <ImportForm accept={(original, names) => {
+        const first = original.receipts[0];
+        const result = runDrill(original, first);
+        setDrill({ original, names, query: first, result }); setImporting(false);
+      }} /><button onClick={() => setImporting(false)}>Cancel</button>
+    </section> : !result ? <section className="paper cover">
       <p className="eyebrow">Bakery dispatch records</p>
       <h1>Trace a supplier lot</h1>
       <p className="intro">Follow a peanut butter lot from the receiving slip to the shops that received the finished boxes.</p>
@@ -91,11 +101,20 @@ function App() {
         <div className="files"><code>receipts.csv</code><code>batches.csv</code><code>dispatches.csv</code></div>
       </div>
       <button className="primary" onClick={load}>Load sample <span aria-hidden="true">→</span></button>
+      <button onClick={() => setImporting(true)}>Import three CSVs</button>
+      <p>Download sample files</p><div className="files">{Object.entries({ 'receipts.csv': receipts, 'batches.csv': batches, 'dispatches.csv': dispatches }).map(([name, csv]) =>
+        <a key={name} download={name} href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csv)}>{name}</a>)}</div>
       {error && <p role="alert">{error}</p>}
-    </section> : shop ? <Trail shop={shop} back={() => setShop(undefined)} apply={apply} /> : <>
-      <p className="eyebrow">Sample drill · Supplier {query.supplier}</p>
+    </section> : shop ? <Trail shop={shop} names={drill?.names} back={() => setShop(undefined)} apply={apply} /> : <>
+      <p className="eyebrow">{drill?.names ? 'Imported records' : 'Sample drill'} · Supplier {query.supplier}</p>
       <h1 tabIndex={-1} ref={heading}>Shipment ledger</h1>
-      <p className="intro">Peanut butter ({query.ingredient}) <span aria-hidden="true">/</span> Lot <code>{query.lot}</code></p>
+      {drill?.names ? <fieldset><legend>Selected lot</legend>{(['supplier','ingredient','lot'] as const).map(key => {
+        const choices = drill.original.receipts.filter(r => key === 'supplier' || (r.supplier === query.supplier && (key === 'ingredient' || r.ingredient === query.ingredient)));
+        return <label key={key}>{key}<select value={query[key]} onChange={e => {
+          const next = choices.find(r => r[key] === e.target.value)!;
+          setDrill({ ...drill, query: next, result: runDrill(drill.original, next) });
+        }}>{[...new Set(choices.map(r => r[key]))].map(value => <option key={value}>{value}</option>)}</select></label>;
+      })}</fieldset> : <p className="intro">Peanut butter ({query.ingredient}) <span aria-hidden="true">/</span> Lot <code>{query.lot}</code></p>}
       {correction && <section className="paper revision">
         <h2>Working copy</h2>
         <p><code>batches.csv · {correction.sheet.input_id} · lot</code></p>
@@ -121,6 +140,7 @@ function App() {
           }}>View trail <span aria-hidden="true">→</span></button></td>
         </tr>)}</tbody>
       </table></section>
+      <button onClick={() => setImporting(true)}>Import three CSVs</button>
     </>}
     <footer>Results describe the supplied records. They cannot establish food safety.</footer>
     </main>

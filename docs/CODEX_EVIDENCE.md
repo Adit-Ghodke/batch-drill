@@ -8,7 +8,7 @@ Solo project, updated 2 December 2026. Start with the [fixture and independent a
 |---|---|---|
 | Understand | Research and synthetic desk calculation complete. Operator validation pending. | [Problem and source documents](PRD.md), [sample ledger](MVP.md) |
 | Plan | Planning specifications written | [Contracts](TRD.md), [wireframes](UI_UX_PLAN.md), [schedule and rubric](BUILD_PLAN.md), [repository conventions](../AGENTS.md) |
-| Build | Sample trace and Vashi working-copy correction implemented locally. File upload and export are pending. | [Bundled sample](../src/sample), [correction](../src/domain/correctLot.ts), [operator UI](../src/main.tsx) |
+| Build | Sample trace, Vashi correction, custom CSV upload and lot selection implemented locally. Export is pending. | [Bundled sample](../src/sample), [upload form](../src/ImportForm.tsx), [operator UI](../src/main.tsx) |
 | Test | Sample and correction checks passed in Node and Edge. Export and CI checks are pending. | [First red test](../tests/thane.test.ts), [CSV scenarios](../tests/sample.test.ts), [browser checks](../tests/browser/drill.spec.ts) |
 | Review | Pending | Review against a specific diff, Adit's disposition, fix and test, or reason for declining |
 | Document | Pending | Clean-install instructions, accessible demo, operator desk-test record or explicit pending status |
@@ -60,6 +60,8 @@ To reproduce on Node 24, run `npm ci`, `npm test` and `npm run dev` from the pro
 | D1, D2, D3, D4 | L L C O | L L L O | L L O O | O O L O | C C L O | O O O L |
 
 ## Adding evidence
+
+**2 December · Build and Test revisited.** Adit requested three-file upload, supplier/ingredient/lot selection and invalid-file diagnostics. Codex (GPT-6, variant and effort not exposed) reused the CSV importer and trace functions. The first browser run verified 36 linked and 8 needing a check, then timed out locating the lot selector. Switching the test to its accessible combobox role allowed the full run to pass. The test selected PB-18, switched to supplier B, then uploaded an invalid quantity and observed delivery.csv, line 2, D1, boxes with totals withheld. Ten Node tests and four Edge tests passed. Strict typecheck and production build passed. Adit’s review is pending. [Browser test](../tests/browser/drill.spec.ts)
 
 Append one dated row per real session in execution order, including revisits. Use the columns above, give the actual prompt or an accurate short excerpt, name the setting visible to Adit and capture the reason for escalating or keeping a simpler pass. Link a commit, diff, screenshot, trace, expected/actual comparison or workflow run at a stable revision. Record Adit's decision separately from the model's suggestion. If it fails, preserve the observed failure, fix and rerun. Avoid reconstructing a red run after a green result.
 

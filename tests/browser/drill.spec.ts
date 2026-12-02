@@ -1,5 +1,28 @@
 import { expect, test } from '@playwright/test';
 
+test('upload three sample files, select a lot, and reject a broken replacement without totals', async ({ page }) => {
+  await page.goto('/');
+  const openImport = page.getByRole('button', { name: 'Import three CSVs' });
+  await openImport.click();
+  for (const name of ['receipts.csv','batches.csv','dispatches.csv']) {
+    await page.getByLabel(name).setInputFiles('src/sample/' + name);
+  }
+  await page.getByRole('button', { name: 'Run drill' }).click();
+  await expect(page.locator('.metric.linked')).toContainText('36 boxes');
+  await expect(page.locator('.metric.checking')).toContainText('8 boxes');
+  await page.getByRole('combobox', { name: 'lot', exact: true }).selectOption('PB-18');
+  await expect(page.locator('.metric.linked')).toContainText('0 boxes');
+  await page.getByRole('combobox', { name: 'supplier', exact: true }).selectOption('B');
+  await expect(page.locator('.metric.linked')).toContainText('5 boxes');
+  await openImport.click();
+  for (const name of ['receipts.csv','batches.csv']) await page.getByLabel(name).setInputFiles('src/sample/' + name);
+  await page.getByLabel('dispatches.csv').setInputFiles({ name: 'delivery.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('dispatch_id,batch,shop_id,shop_name,sent_on,boxes,slip_id\nD1,C-21,S1,Thane,2026-01-08,-1,SHIP-01') });
+  await page.getByRole('button', { name: 'Run drill' }).click();
+  await expect(page.getByRole('alert')).toContainText('delivery.csv · line 2 · D1 · boxes');
+  await expect(page.locator('.metric')).toHaveCount(0);
+});
+
 test('MIX-17 moves Vashi’s eight boxes only after an evidenced correction and rerun', async ({ page }) => {
   await page.goto('/');
   await page.route('**/*', route => route.abort());
