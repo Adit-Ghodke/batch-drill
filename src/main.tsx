@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { ShipmentReport } from './ShipmentReport';
 import { useEffect, useRef, useState } from 'react';
 import { importCsv } from './domain/importCsv';
 import { trace } from './domain/trace';
@@ -16,7 +17,7 @@ import './style.css';
 const sampleQuery = { supplier: 'A', ingredient: 'PB', lot: 'PB-17' };
 
 function runDrill(records: Records, query: Lot = sampleQuery) {
-  return groupByShop(trace(records, query).shipments);
+  return { ...groupByShop(trace(records, query).shipments), runAt: new Date().toISOString() };
 }
 
 type Ledger = ReturnType<typeof runDrill>;
@@ -140,6 +141,7 @@ function App() {
           }}>View trail <span aria-hidden="true">→</span></button></td>
         </tr>)}</tbody>
       </table></section>
+      <ShipmentReport ledger={result} lot={query} names={drill?.names} revision={drill?.previous ? 1 : 0} stale={stale} />
       <button onClick={() => setImporting(true)}>Import three CSVs</button>
     </>}
     <footer>Results describe the supplied records. They cannot establish food safety.</footer>

@@ -1,4 +1,49 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import Papa from 'papaparse';
+
+for (const corrected of [false, true]) {
+  test(`CSV and print match the ledger and source trails (corrected=${corrected})`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Load sample' }).click();
+    if (corrected) {
+      await page.getByRole('button', { name: 'View Vashi trail' }).click();
+      await page.getByRole('button', { name: 'Open mixing sheet' }).click();
+      await page.getByLabel('Lot in working copy').fill('PB-17');
+      await page.getByRole('button', { name: 'Apply correction' }).click();
+      for (const name of ['Export shipment CSV','Print summary']) await expect(page.getByRole('button', { name })).toBeDisabled();
+      await page.getByRole('button', { name: 'Rerun drill' }).click();
+    }
+    const event = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export shipment CSV' }).click();
+    const download = await event;
+    expect(download.suggestedFilename()).toMatch(/^batchdrill-\d{4}-\d{2}-\d{2}-r[01]\.csv$/);
+    const csv = Papa.parse<Record<string,string>>(await readFile((await download.path())!, 'utf8'), { header: true });
+    expect(csv.errors).toEqual([]);
+    expect(csv.data.map(r => r.dispatch_id).sort()).toEqual(['D1','D2','D3']);
+    const paths = { D1: ['I2','I1','R1'], D2: ['I3','I1','R1'], D3: corrected ? ['I4','R1'] : ['I4'] };
+    for (const row of csv.data) {
+      const cells = page.getByRole('row', { name: new RegExp(row.shop_name) }).getByRole('cell');
+      await expect(cells.nth(row.status === 'Linked by records' ? 0 : 1)).toHaveText(row.boxes + ' boxes');
+      expect(row.source_rows).toContain('dispatches.csv · ' + row.dispatch_id);
+      for (const id of paths[row.dispatch_id as keyof typeof paths]) expect(row.source_rows).toContain((id.startsWith('I') ? 'batches.csv' : 'receipts.csv') + ' · ' + id + ' · ');
+    }
+    await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
+    await page.getByRole('button', { name: 'Print summary' }).click();
+    await page.emulateMedia({ media: 'print' });
+    const print = page.locator('.print-summary');
+    await expect(print).toBeVisible();
+    await expect(print).toContainText(corrected ? 'Linked by records: 44 boxes · Needs checking: 0 boxes' : 'Linked by records: 36 boxes · Needs checking: 8 boxes');
+    for (const row of csv.data) {
+      const shipment = print.locator('section').filter({ hasText: row.shop_name + ' · ' + row.dispatch_id });
+      await expect(shipment).toContainText(row.boxes + ' boxes · ' + row.status);
+      await expect(shipment).toContainText(row.source_rows);
+    }
+    const vashi = csv.data.find(r => r.dispatch_id === 'D3')!;
+    if (corrected) { expect(vashi.correction_refs).toContain('MIX-17'); await expect(print).toContainText(vashi.correction_refs); }
+    else { expect(vashi.open_cells).toContain('I4 · lot · RUN-04'); await expect(print).toContainText('Open cells: ' + vashi.open_cells); }
+  });
+}
 
 test('upload three sample files, select a lot, and reject a broken replacement without totals', async ({ page }) => {
   await page.goto('/');

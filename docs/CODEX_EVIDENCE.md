@@ -8,8 +8,8 @@ Solo project, updated 2 December 2026. Start with the [fixture and independent a
 |---|---|---|
 | Understand | Research and synthetic desk calculation complete. Operator validation pending. | [Problem and source documents](PRD.md), [sample ledger](MVP.md) |
 | Plan | Planning specifications written | [Contracts](TRD.md), [wireframes](UI_UX_PLAN.md), [schedule and rubric](BUILD_PLAN.md), [repository conventions](../AGENTS.md) |
-| Build | Sample trace, Vashi correction, custom CSV upload and lot selection implemented locally. Export is pending. | [Bundled sample](../src/sample), [upload form](../src/ImportForm.tsx), [operator UI](../src/main.tsx) |
-| Test | Sample and correction checks passed in Node and Edge. Export and CI checks are pending. | [First red test](../tests/thane.test.ts), [CSV scenarios](../tests/sample.test.ts), [browser checks](../tests/browser/drill.spec.ts) |
+| Build | Sample trace, Vashi correction, CSV upload, lot selection, dated shipment CSV and printable summary implemented locally. | [Report implementation](../src/ShipmentReport.tsx), [operator UI](../src/main.tsx) |
+| Test | Domain, upload, correction and report checks passed locally. CI is pending. | [CSV scenarios](../tests/sample.test.ts), [browser checks](../tests/browser/drill.spec.ts) |
 | Review | Pending | Review against a specific diff, Adit's disposition, fix and test, or reason for declining |
 | Document | Pending | Clean-install instructions, accessible demo, operator desk-test record or explicit pending status |
 | Ship | Pending | Tagged runnable release or deployed URL, versioned setup and signed-out verification |
@@ -62,6 +62,15 @@ To reproduce on Node 24, run `npm ci`, `npm test` and `npm run dev` from the pro
 ## Adding evidence
 
 **2 December · Build and Test revisited.** Adit requested three-file upload, supplier/ingredient/lot selection and invalid-file diagnostics. Codex (GPT-6, variant and effort not exposed) reused the CSV importer and trace functions. The first browser run verified 36 linked and 8 needing a check, then timed out locating the lot selector. Switching the test to its accessible combobox role allowed the full run to pass. The test selected PB-18, switched to supplier B, then uploaded an invalid quantity and observed delivery.csv, line 2, D1, boxes with totals withheld. Ten Node tests and four Edge tests passed. Strict typecheck and production build passed. Adit’s review is pending. [Browser test](../tests/browser/drill.spec.ts)
+
+**2 December 2026 · Adit’s manual CSV import check.** Adit shared two screenshots of the imported shipment ledger. He kept the ingredient (PB) and lot (PB-17) fixed and switched the supplier. Both screens matched the [hand-worked fixture](MVP.md).
+
+| Supplier | Linked by records | Needs checking | Result |
+|---|---|---|---|
+| A | Thane 24 + Dadar 12 = 36 boxes | Vashi, 8 boxes | Pass |
+| B | Fort, 5 boxes | 0 boxes | Pass |
+
+**2 December 2026 · Build and Test revisited.** Adit requested dated shipment exports and a printable summary with per-shipment evidence. Codex (GPT-6, variant and effort not exposed) used the current ledger and its existing trail citations for both outputs. Ten Node tests and six Edge browser tests passed. Typecheck and production build passed. Playwright parsed actual CSV downloads, compared each dispatch with its shop on screen, and inspected the summary under print media. The baseline showed D1/Thane 24 and D2/Dadar 12 linked, with D3/Vashi 8 needing a check at I4.lot. After MIX-17 the summary showed 44 linked and zero to check, and both outputs cited the correction. The test also checked both actions were disabled before rerun. Native print-dialog and paper layout review by Adit is pending. [Report tests](../tests/browser/drill.spec.ts)
 
 Append one dated row per real session in execution order, including revisits. Use the columns above, give the actual prompt or an accurate short excerpt, name the setting visible to Adit and capture the reason for escalating or keeping a simpler pass. Link a commit, diff, screenshot, trace, expected/actual comparison or workflow run at a stable revision. Record Adit's decision separately from the model's suggestion. If it fails, preserve the observed failure, fix and rerun. Avoid reconstructing a red run after a green result.
 
