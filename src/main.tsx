@@ -22,6 +22,7 @@ function runDrill(records: Records, query: Lot = sampleQuery) {
 
 type Ledger = ReturnType<typeof runDrill>;
 type Drill = {
+  hiddenInput?: string; stale?: boolean; revision?: number;
   original: Records; result: Ledger; query?: Lot; names?: FileNames; repair?: ReturnType<typeof correctLot>; previous?: Ledger;
 };
 
@@ -75,16 +76,21 @@ function App() {
     if (!drill) return;
     const repair = correctLot(drill.original, inputId, mixingSheet, lot);
     lastTrigger.current = 'rerun';
-    setDrill({ ...drill, repair });
+    setDrill({ ...drill, repair, stale: true });
     setShop(undefined);
   }
   function rerun() {
     if (!drill?.repair) return;
     lastTrigger.current = '';
-    setDrill({ ...drill, previous: drill.result, result: runDrill(drill.repair.working) });
+    const working = drill.repair.working;
+    const records = drill.hiddenInput ? { ...working, inputs: working.inputs.map(row =>
+      row.kind === 'raw' && row.input_id === drill.hiddenInput ? { ...row, lot: '' } : row) } : working;
+    setDrill({ ...drill, previous: drill.result, result: runDrill(records, query),
+      stale: false, revision: (drill.revision ?? 0) + 1 });
   }
   const correction = drill?.repair?.correction;
-  const stale = Boolean(correction && !drill?.previous);
+  const stale = Boolean(drill?.stale);
+  const filling = drill?.repair?.working.inputs.find(row => row.kind === 'raw' && row.output_batch === 'F-04' && row.lot);
   return <>
     <header><div className="bar"><span className="brand"><i aria-hidden="true">≋</i>BatchDrill</span><span className="mode">Recall rehearsal</span></div></header>
     <main>{importing ? <section className="paper cover"><h1>Import records</h1>
@@ -120,11 +126,18 @@ function App() {
         <h2>Working copy</h2>
         <p><code>batches.csv · {correction.sheet.input_id} · lot</code></p>
         <p>{correction.originalLot || '(blank)'} → <strong>{correction.newLot}</strong> · Supporting sheet {correction.sheet.reference}</p>
+        {filling && drill && drill.revision && <div>
+          <p>Filling batch {filling.output_batch} · batches.csv · {filling.input_id} · lot · {filling.slip_id}</p>
+          <p>Recorded lot: {filling.lot} · Working lot: {drill.hiddenInput ? '(hidden)' : filling.lot}</p>
+          <button disabled={stale} onClick={() => setDrill({ ...drill, hiddenInput: drill.hiddenInput ? undefined : filling.input_id, stale: true })}>
+            {drill.hiddenInput ? 'Restore F-04 lot' : 'Hide F-04 lot'}
+          </button>
+        </div>}
         {stale && <>
           <p role="status">Results need updating. The ledger below shows the previous run.</p>
           <button className="primary" id="rerun" onClick={rerun}>Rerun drill</button>
         </>}
-        {drill?.previous && <p role="status">Rerun complete. Linked boxes changed from {drill.previous.totals.linked} to {result.totals.linked}.
+        {!stale && drill?.previous && <p role="status">Rerun complete. Linked boxes changed from {drill.previous.totals.linked} to {result.totals.linked}.
           {' '}Boxes needing a check changed from {drill.previous.totals.checking} to {result.totals.checking}.</p>}
       </section>}
       <div className="summary">{(['linked','checking'] as const).map(key => <section className={'metric ' + key} key={key}>
@@ -141,7 +154,7 @@ function App() {
           }}>View trail <span aria-hidden="true">→</span></button></td>
         </tr>)}</tbody>
       </table></section>
-      <ShipmentReport ledger={result} lot={query} names={drill?.names} revision={drill?.previous ? 1 : 0} stale={stale} />
+      <ShipmentReport ledger={result} lot={query} names={drill?.names} revision={drill?.revision ?? 0} stale={stale} />
       <button onClick={() => setImporting(true)}>Import three CSVs</button>
     </>}
     <footer>Results describe the supplied records. They cannot establish food safety.</footer>

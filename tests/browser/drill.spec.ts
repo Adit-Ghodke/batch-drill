@@ -2,6 +2,36 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import Papa from 'papaparse';
 
+test('hide and restore the filling lot while retaining Vashi’s correction', async ({page}) => {
+  await page.goto('/');
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await click('Load sample');
+  await click('View Vashi trail');
+  await click('Open mixing sheet');
+  await page.getByLabel('Lot in working copy').fill('PB-17');
+  await click('Apply correction');
+  await click('Rerun drill');
+  await click('Hide F-04 lot');
+  await expect(page.getByRole('button', {name:'Export shipment CSV'})).toBeDisabled();
+  await click('Rerun drill');
+  await expect(page.locator('.metric.linked')).toContainText('8 boxes');
+  await expect(page.locator('.metric.checking')).toContainText('36 boxes');
+  for (const [shop, linked, checking] of [['Thane','0','24'],['Dadar','0','12'],['Vashi','8','0']]) {
+    const cells = page.getByRole('row', {name:new RegExp(shop)}).getByRole('cell');
+    await expect(cells.nth(0)).toHaveText(linked + ' boxes');
+    await expect(cells.nth(1)).toHaveText(checking + ' boxes');
+  }
+  await click('View Thane trail');
+  await expect(page.locator('li.gap')).toContainText('batches.csv · I1 · lot');
+  await page.getByRole('button', {name: 'Back to shops'}).click();
+  await click('Restore F-04 lot');
+  await click('Rerun drill');
+  await expect(page.locator('.metric.linked')).toContainText('44 boxes');
+  await expect(page.locator('.metric.checking')).toContainText('0 boxes');
+  await click('View Vashi trail');
+  await expect(page.getByText('Supporting sheet: MIX-17')).toBeVisible();
+});
+
 for (const corrected of [false, true]) {
   test(`CSV and print match the ledger and source trails (corrected=${corrected})`, async ({ page }) => {
     await page.goto('/');
