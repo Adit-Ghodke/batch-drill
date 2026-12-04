@@ -88,6 +88,11 @@ function App() {
     setDrill({ ...drill, previous: drill.result, result: runDrill(records, query),
       stale: false, revision: (drill.revision ?? 0) + 1 });
   }
+  function resetSample() {
+    if (!drill) return;
+    lastTrigger.current = '';
+    setDrill({ original: drill.original, result: runDrill(drill.original) });
+  }
   const correction = drill?.repair?.correction;
   const stale = Boolean(drill?.stale);
   const filling = drill?.repair?.working.inputs.find(row => row.kind === 'raw' && row.output_batch === 'F-04' && row.lot);
@@ -139,6 +144,8 @@ function App() {
         </>}
         {!stale && drill?.previous && <p role="status">Rerun complete. Linked boxes changed from {drill.previous.totals.linked} to {result.totals.linked}.
           {' '}Boxes needing a check changed from {drill.previous.totals.checking} to {result.totals.checking}.</p>}
+        <p>Reset clears all working-copy changes and returns to the original sample.</p>
+        <button onClick={resetSample}>Reset drill</button>
       </section>}
       <div className="summary">{(['linked','checking'] as const).map(key => <section className={'metric ' + key} key={key}>
         <h2>{key === 'linked' ? 'Linked by records' : 'Needs checking'}</h2>
@@ -154,7 +161,7 @@ function App() {
           }}>View trail <span aria-hidden="true">→</span></button></td>
         </tr>)}</tbody>
       </table></section>
-      <ShipmentReport ledger={result} lot={query} names={drill?.names} revision={drill?.revision ?? 0} stale={stale} />
+      <ShipmentReport key={drill?.repair ? 'working' : 'original'} ledger={result} lot={query} names={drill?.names} revision={drill?.revision ?? 0} stale={stale} />
       <button onClick={() => setImporting(true)}>Import three CSVs</button>
     </>}
     <footer>Results describe the supplied records. They cannot establish food safety.</footer>

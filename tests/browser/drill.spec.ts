@@ -2,6 +2,34 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import Papa from 'papaparse';
 
+for (const state of ['pending correction', 'hidden filling after rerun']) {
+  test(`one click resets the sample from ${state}`, async ({ page }) => {
+    await page.goto('/');
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Load sample').click();
+    await button('View Vashi trail').click();
+    await button('Open mixing sheet').click();
+    await page.getByLabel('Lot in working copy').fill('PB-17');
+    await button('Apply correction').click();
+    if (state === 'hidden filling after rerun') {
+      await button('Rerun drill').click();
+      await button('Hide F-04 lot').click();
+      await button('Rerun drill').click();
+      await expect(page.locator('.metric.checking')).toContainText('36 boxes');
+    }
+    await button('Reset drill').click();
+    await expect(page.getByRole('heading', {name:'Working copy'})).toHaveCount(0);
+    await expect(page.locator('.metric.linked')).toContainText('36 boxes');
+    await expect(page.locator('.metric.checking')).toContainText('8 boxes');
+    const download = page.waitForEvent('download');
+    await button('Export shipment CSV').click();
+    expect((await download).suggestedFilename()).toMatch(/-r0\.csv$/);
+    await button('View Vashi trail').click();
+    await expect(page.locator('li.gap')).toContainText('batches.csv · I4 · lot');
+    await expect(button('Open mixing sheet')).toBeVisible();
+  });
+}
+
 test('hide and restore the filling lot while retaining Vashi’s correction', async ({page}) => {
   await page.goto('/');
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
